@@ -224,3 +224,10 @@ Juniper-SRX-Chassis-Cluster-LAB/
 - The continuous ping test observed one lost probe on each transition per host stream. No zero-loss claim is made.
 - The test does not measure exact failover convergence time.
 - The recorded host-inbound ping command is incomplete in the source console capture and has not been guessed.
+
+## Lab Status and Future Integration
+
+This repository documents an **experimental SRX chassis cluster lab** created to validate the basic clustering, redundancy, failover, and traffic-recovery behavior in a dedicated test environment.
+
+The cluster documented here is a preliminary implementation. **The SRX chassis cluster will be deployed and integrated into the larger enterprise lab currently under development.** That future integration will allow the cluster to be tested as part of the broader network topology and its related services.
+
