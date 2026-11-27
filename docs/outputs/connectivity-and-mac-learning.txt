@@ -1,0 +1,154 @@
+Connectivity and MAC Learning Test Outputs
+Junos: 23.2R2.21
+
+======================================================================
+1. SRX-originated connectivity tests
+======================================================================
+
+Upstream host address:
+10.10.10.2/24
+
+Command:
+run ping 10.10.10.2
+
+PING 10.10.10.2 (10.10.10.2): 56 data bytes
+64 bytes from 10.10.10.2: icmp_seq=0 ttl=64 time=2.935 ms
+64 bytes from 10.10.10.2: icmp_seq=1 ttl=64 time=1.611 ms
+^C
+--- 10.10.10.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 1.611/2.273/2.935/0.662 ms
+
+Downstream host address:
+20.20.20.2/24
+
+Command:
+run ping 20.20.20.2
+
+PING 20.20.20.2 (20.20.20.2): 56 data bytes
+64 bytes from 20.20.20.2: icmp_seq=0 ttl=64 time=3.329 ms
+64 bytes from 20.20.20.2: icmp_seq=1 ttl=64 time=2.060 ms
+^C
+--- 20.20.20.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 2.060/2.695/3.329/0.634 ms
+
+======================================================================
+2. Host-originated connectivity tests before failover
+======================================================================
+
+UpStream-Host-PC:
+UpStream-Host-PC> ping 10.10.10.1
+
+84 bytes from 10.10.10.1 icmp_seq=1 ttl=64 time=1.446 ms
+84 bytes from 10.10.10.1 icmp_seq=2 ttl=64 time=0.893 ms
+84 bytes from 10.10.10.1 icmp_seq=3 ttl=64 time=1.141 ms
+84 bytes from 10.10.10.1 icmp_seq=4 ttl=64 time=1.038 ms
+84 bytes from 10.10.10.1 icmp_seq=5 ttl=64 time=1.418 ms
+
+DownStream-Host-PC:
+DownStream-Host-PC> ping 20.20.20.1
+
+84 bytes from 20.20.20.1 icmp_seq=1 ttl=65 time=42.045 ms
+84 bytes from 20.20.20.1 icmp_seq=2 ttl=64 time=1.091 ms
+84 bytes from 20.20.20.1 icmp_seq=3 ttl=64 time=3.310 ms
+84 bytes from 20.20.20.1 icmp_seq=4 ttl=64 time=0.844 ms
+84 bytes from 20.20.20.1 icmp_seq=5 ttl=64 time=1.059 ms
+
+Both hosts received five replies in the initial tests. The first
+downstream reply had a higher response time; subsequent replies were
+lower. No packet-loss summary was captured for these host pings.
+
+======================================================================
+3. Switch MAC address tables before manual failover
+======================================================================
+
+UpStream-L2-SW#show mac address-table
+
+          Mac Address Table
+-------------------------------------------
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0010.dbff.1000    DYNAMIC     Et0/0
+   1    0050.7966.6869    DYNAMIC     Et0/3
+Total Mac Addresses for this criterion: 2
+
+DownStream-L2-SW#show mac address-table
+
+          Mac Address Table
+-------------------------------------------
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0010.dbff.1001    DYNAMIC     Et0/0
+   1    0050.7966.686a    DYNAMIC     Et0/3
+Total Mac Addresses for this criterion: 2
+
+Interpretation:
+- Upstream RETH MAC 0010.dbff.1000 was learned on Et0/0.
+- Downstream RETH MAC 0010.dbff.1001 was learned on Et0/0.
+- Each host MAC was learned on Et0/3.
+
+======================================================================
+4. Connectivity tests after RG1 manual failover to Node 1
+======================================================================
+
+After the manual failover, both switch-facing RETH paths remained
+reachable from the SRX.
+
+Command:
+run ping 10.10.10.2
+
+PING 10.10.10.2 (10.10.10.2): 56 data bytes
+64 bytes from 10.10.10.2: icmp_seq=0 ttl=64 time=601.615 ms
+64 bytes from 10.10.10.2: icmp_seq=1 ttl=64 time=2.778 ms
+64 bytes from 10.10.10.2: icmp_seq=2 ttl=64 time=2.215 ms
+^C
+--- 10.10.10.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 2.215/202.203/601.615/282.427 ms
+
+Command:
+run ping 20.20.20.2
+
+PING 20.20.20.2 (20.20.20.2): 56 data bytes
+64 bytes from 20.20.20.2: icmp_seq=0 ttl=64 time=8.149 ms
+64 bytes from 20.20.20.2: icmp_seq=1 ttl=64 time=3.392 ms
+64 bytes from 20.20.20.2: icmp_seq=2 ttl=64 time=3.369 ms
+^C
+--- 20.20.20.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 3.369/4.970/8.149/2.248 ms
+
+======================================================================
+5. Switch MAC address tables after RG1 failover to Node 1
+======================================================================
+
+DownStream-L2-SW#show mac address-table
+
+          Mac Address Table
+-------------------------------------------
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0010.dbff.1001    DYNAMIC     Et0/1
+   1    0050.7966.686a    DYNAMIC     Et0/3
+Total Mac Addresses for this criterion: 2
+
+UpStream-L2-SW#show mac address-table
+
+          Mac Address Table
+-------------------------------------------
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0010.dbff.1000    DYNAMIC     Et0/1
+   1    0050.7966.6869    DYNAMIC     Et0/3
+Total Mac Addresses for this criterion: 2
+
+Observed change:
+- 0010.dbff.1000 moved from Et0/0 to Et0/1 on the upstream switch.
+- 0010.dbff.1001 moved from Et0/0 to Et0/1 on the downstream switch.
+- Both RETH MAC addresses remained unchanged.
+- The host MAC addresses remained learned on Et0/3.

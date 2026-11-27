@@ -1,0 +1,222 @@
+Juniper SRX Chassis Cluster LAB
+Junos: 23.2R2.21
+Cluster ID: 1
+
+This file contains the relevant cluster setup and verification outputs collected during the lab. Routine FreeBSD/Junos boot messages and interactive password prompts are omitted. No passwords are documented.
+
+======================================================================
+1. Initial cluster status after both nodes were activated
+======================================================================
+
+Command:
+show chassis cluster status
+
+Monitor Failure codes:
+    CS  Cold Sync monitoring        FL  Fabric Connection monitoring
+    GR  GRES monitoring             HW  Hardware monitoring
+    IF  Interface monitoring        IP  IP monitoring
+    LB  Loopback monitoring         MB  Mbuf monitoring
+    NH  Nexthop monitoring          NP  NPC monitoring
+    SP  SPU monitoring              SM  Schedule monitoring
+    CF  Config Sync monitoring      RE  Relinquish monitoring
+    IS  IRQ storm
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  1        primary              no      no       None
+node1  1        secondary            no      no       None
+
+======================================================================
+2. Node-specific hostname groups
+======================================================================
+
+Commands entered:
+
+set groups node0 system host-name vSRX-Node0
+set groups node1 system host-name vSRX-Node1
+
+The session also shows a temporary node2 group command followed by its
+deletion. It is not part of the retained configuration.
+
+Commit result:
+
+node0:
+configuration check succeeds
+node1:
+commit complete
+node0:
+commit complete
+
+======================================================================
+3. Interface inventory after cluster activation (before fabric mapping)
+======================================================================
+
+Command:
+run show interfaces terse
+
+Relevant captured interfaces:
+
+Interface               Admin Link
+ge-0/0/0                up    up
+ge-0/0/1                up    up
+ge-0/0/2                up    up
+ge-7/0/0                up    up
+ge-7/0/1                up    up
+ge-7/0/2                up    up
+em0                     up    up
+fab0                    up    down
+fab1                    up    down
+
+At this point, the fabric members had not yet been assigned. The later
+cluster interface verification confirmed the fabric link as Up.
+
+======================================================================
+4. Redundancy priorities and RETH0 configured
+======================================================================
+
+Configuration result after the priority/RETH0 stages:
+
+node0:
+configuration check succeeds
+node1:
+commit complete
+node0:
+commit complete
+
+Command:
+run show chassis cluster status
+
+Monitor Failure codes:
+    CS  Cold Sync monitoring        FL  Fabric Connection monitoring
+    GR  GRES monitoring             HW  Hardware monitoring
+    IF  Interface monitoring        IP  IP monitoring
+    LB  Loopback monitoring         MB  Mbuf monitoring
+    NH  Nexthop monitoring          NP  NPC monitoring
+    SP  SPU monitoring              SM  Schedule monitoring
+    CF  Config Sync monitoring      RE  Relinquish monitoring
+    IS  IRQ storm
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 1
+node0  200      primary              yes     no       None
+node1  100      secondary            yes     no       None
+
+======================================================================
+5. Initial cluster interface status (reth1 not configured yet)
+======================================================================
+
+Command:
+run show chassis cluster interfaces
+
+Control link status: Up
+
+Control interfaces:
+    Index   Interface   Monitored-Status   Internal-SA   Security
+    0       em0         Up                 Disabled      Disabled
+
+Fabric link status: Up
+
+Fabric interfaces:
+    Name    Child-interface    Status                    Security
+                               (Physical/Monitored)
+    fab0    ge-0/0/0           Up   / Up                 Disabled
+    fab0
+    fab1    ge-7/0/0           Up   / Up                 Disabled
+    fab1
+
+Redundant-ethernet Information:
+    Name         Status      Redundancy-group
+    reth0        Up          1
+    reth1        Down        Not configured
+
+Redundant-pseudo-interface Information:
+    Name         Status      Redundancy-group
+    lo0          Up          0
+
+This is an intermediate output captured before reth1 was configured.
+It is superseded by the final interface output in section 7.
+
+======================================================================
+6. Cluster information output
+======================================================================
+
+Command:
+run show chassis cluster information
+
+node0:
+Redundancy Group 0, Current State: primary, Weight: 255
+Redundancy Group 1, Current State: primary, Weight: 255
+Chassis cluster LED:
+    Current LED color: Green
+    Last LED change reason: No failures
+
+node1:
+Redundancy Group 0, Current State: secondary, Weight: 255
+Redundancy Group 1, Current State: secondary, Weight: 255
+Chassis cluster LED:
+    Current LED color: Green
+    Last LED change reason: No failures
+
+The original output included transition timestamps and truncated reason
+text. The states and LED information above are the clearly readable
+parts of that output.
+
+======================================================================
+7. Final cluster interface status after reth1 was configured
+======================================================================
+
+Command:
+run show chassis cluster interfaces
+
+Control link status: Up
+
+Control interfaces:
+    Index   Interface   Monitored-Status   Internal-SA   Security
+    0       em0         Up                 Disabled      Disabled
+
+Fabric link status: Up
+
+Fabric interfaces:
+    Name    Child-interface    Status                    Security
+                               (Physical/Monitored)
+    fab0    ge-0/0/0           Up   / Up                 Disabled
+    fab0
+    fab1    ge-7/0/0           Up   / Up                 Disabled
+    fab1
+
+Redundant-ethernet Information:
+    Name         Status      Redundancy-group
+    reth0        Up          1
+    reth1        Up          1
+
+Redundant-pseudo-interface Information:
+    Name         Status      Redundancy-group
+    lo0          Up          0
+
+======================================================================
+8. Current normal role after failover reset
+======================================================================
+
+The final recorded status after the continuous traffic failover/reset
+test was:
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 7
+node0  200      primary              yes     no       None
+node1  100      secondary            yes     no       None
+
+Final recorded state: Node 0 Primary for RG0 and RG1; Node 1 Secondary.

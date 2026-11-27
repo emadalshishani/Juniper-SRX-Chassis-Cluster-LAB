@@ -1,0 +1,261 @@
+Failover and Traffic-Continuity Test Outputs
+Cluster ID: 1
+Junos: 23.2R2.21
+
+======================================================================
+1. Manual RG1 failover
+======================================================================
+
+Command:
+run request chassis cluster failover redundancy-group 1 node 1
+
+Response:
+node1:
+--------------------------------------------------------------------------
+Initiated manual failover for redundancy group 1
+
+Verification command:
+run show chassis cluster status
+
+Monitor Failure codes:
+    CS  Cold Sync monitoring        FL  Fabric Connection monitoring
+    GR  GRES monitoring             HW  Hardware monitoring
+    IF  Interface monitoring        IP  IP monitoring
+    LB  Loopback monitoring         MB  Mbuf monitoring
+    NH  Nexthop monitoring          NP  NPC monitoring
+    SP  SPU monitoring              SM  Schedule monitoring
+    CF  Config Sync monitoring      RE  Relinquish monitoring
+    IS  IRQ storm
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 2
+node0  200      secondary            yes     yes      None
+node1  255      primary              yes     yes      None
+
+This output confirms Node 1 became Primary for RG1 while Node 0
+remained Primary for RG0.
+
+======================================================================
+2. Failover reset
+======================================================================
+
+Command:
+run request chassis cluster failover reset redundancy-group 1
+
+Response:
+node0:
+--------------------------------------------------------------------------
+No reset required for redundancy group 1.
+
+node1:
+--------------------------------------------------------------------------
+Successfully reset manual failover for redundancy group 1
+
+Verification command:
+run show chassis cluster status
+
+Monitor Failure codes:
+    CS  Cold Sync monitoring        FL  Fabric Connection monitoring
+    GR  GRES monitoring             HW  Hardware monitoring
+    IF  Interface monitoring        IP  IP monitoring
+    LB  Loopback monitoring         MB  Mbuf monitoring
+    NH  Nexthop monitoring          NP  NPC monitoring
+    SP  SPU monitoring              SM  Schedule monitoring
+    CF  Config Sync monitoring      RE  Relinquish monitoring
+    IS  IRQ storm
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 3
+node0  200      primary              yes     no       None
+node1  100      secondary            yes     no       None
+
+======================================================================
+3. Additional RG1 failover state and connectivity validation
+======================================================================
+
+A later manual failover was also performed:
+
+Command:
+run request chassis cluster failover redundancy-group 1 node 1
+
+Response:
+node1:
+--------------------------------------------------------------------------
+Initiated manual failover for redundancy group 1
+
+Captured status after this operation:
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 4
+node0  200      secondary            yes     yes      None
+node1  255      primary              yes     yes      None
+
+SRX-originated upstream ping after failover:
+
+run ping 10.10.10.2
+
+PING 10.10.10.2 (10.10.10.2): 56 data bytes
+64 bytes from 10.10.10.2: icmp_seq=0 ttl=64 time=601.615 ms
+64 bytes from 10.10.10.2: icmp_seq=1 ttl=64 time=2.778 ms
+64 bytes from 10.10.10.2: icmp_seq=2 ttl=64 time=2.215 ms
+^C
+--- 10.10.10.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 2.215/202.203/601.615/282.427 ms
+
+SRX-originated downstream ping after failover:
+
+run ping 20.20.20.2
+
+PING 20.20.20.2 (20.20.20.2): 56 data bytes
+64 bytes from 20.20.20.2: icmp_seq=0 ttl=64 time=8.149 ms
+64 bytes from 20.20.20.2: icmp_seq=1 ttl=64 time=3.392 ms
+64 bytes from 20.20.20.2: icmp_seq=2 ttl=64 time=3.369 ms
+^C
+--- 20.20.20.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max/stddev = 3.369/4.970/8.149/2.248 ms
+
+======================================================================
+4. Continuous host traffic during manual failover and reset
+======================================================================
+
+At the start of this test, the captured status was:
+
+Cluster ID: 1
+Node   Priority Status               Preempt Manual   Monitor-failures
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 5
+node0  200      primary              yes     no       None
+node1  100      secondary            yes     no       None
+
+Commands used during the test:
+
+run request chassis cluster failover redundancy-group 1 node 1
+run request chassis cluster failover reset redundancy-group 1
+
+The continuous pings below were run from the test hosts with a 1000 ms
+interval. The timeout sequence numbers are marked with their test event.
+
+UpStream-Host-PC:
+ping 10.10.10.1 -t 1000
+
+84 bytes from 10.10.10.1 icmp_seq=1 ttl=65 time=38.134 ms
+84 bytes from 10.10.10.1 icmp_seq=2 ttl=64 time=1.275 ms
+84 bytes from 10.10.10.1 icmp_seq=3 ttl=64 time=1.245 ms
+84 bytes from 10.10.10.1 icmp_seq=4 ttl=64 time=0.948 ms
+84 bytes from 10.10.10.1 icmp_seq=5 ttl=64 time=1.154 ms
+84 bytes from 10.10.10.1 icmp_seq=6 ttl=64 time=1.109 ms
+84 bytes from 10.10.10.1 icmp_seq=7 ttl=64 time=0.976 ms
+84 bytes from 10.10.10.1 icmp_seq=8 ttl=64 time=0.993 ms
+84 bytes from 10.10.10.1 icmp_seq=9 ttl=64 time=1.132 ms
+84 bytes from 10.10.10.1 icmp_seq=10 ttl=64 time=1.703 ms
+84 bytes from 10.10.10.1 icmp_seq=11 ttl=64 time=1.211 ms
+84 bytes from 10.10.10.1 icmp_seq=12 ttl=64 time=1.282 ms
+84 bytes from 10.10.10.1 icmp_seq=13 ttl=64 time=1.233 ms
+84 bytes from 10.10.10.1 icmp_seq=14 ttl=64 time=1.866 ms
+84 bytes from 10.10.10.1 icmp_seq=15 ttl=64 time=0.974 ms
+84 bytes from 10.10.10.1 icmp_seq=16 ttl=64 time=1.425 ms
+84 bytes from 10.10.10.1 icmp_seq=17 ttl=64 time=0.867 ms
+84 bytes from 10.10.10.1 icmp_seq=18 ttl=64 time=0.885 ms
+84 bytes from 10.10.10.1 icmp_seq=19 ttl=64 time=0.968 ms
+84 bytes from 10.10.10.1 icmp_seq=20 ttl=64 time=1.762 ms
+84 bytes from 10.10.10.1 icmp_seq=21 ttl=64 time=1.233 ms
+84 bytes from 10.10.10.1 icmp_seq=22 ttl=64 time=1.007 ms
+84 bytes from 10.10.10.1 icmp_seq=23 ttl=64 time=0.872 ms
+84 bytes from 10.10.10.1 icmp_seq=24 ttl=64 time=1.037 ms
+84 bytes from 10.10.10.1 icmp_seq=25 ttl=64 time=1.250 ms
+84 bytes from 10.10.10.1 icmp_seq=26 ttl=64 time=1.562 ms
+84 bytes from 10.10.10.1 icmp_seq=27 ttl=64 time=1.115 ms
+84 bytes from 10.10.10.1 icmp_seq=28 ttl=64 time=1.676 ms
+10.10.10.1 icmp_seq=29 timeout  ---- Manual failover
+84 bytes from 10.10.10.1 icmp_seq=30 ttl=64 time=16.991 ms
+84 bytes from 10.10.10.1 icmp_seq=31 ttl=64 time=0.774 ms
+84 bytes from 10.10.10.1 icmp_seq=32 ttl=64 time=0.914 ms
+84 bytes from 10.10.10.1 icmp_seq=33 ttl=64 time=1.036 ms
+84 bytes from 10.10.10.1 icmp_seq=34 ttl=64 time=1.001 ms
+84 bytes from 10.10.10.1 icmp_seq=35 ttl=64 time=1.141 ms
+84 bytes from 10.10.10.1 icmp_seq=36 ttl=64 time=1.143 ms
+84 bytes from 10.10.10.1 icmp_seq=37 ttl=64 time=1.048 ms
+84 bytes from 10.10.10.1 icmp_seq=38 ttl=64 time=0.996 ms
+84 bytes from 10.10.10.1 icmp_seq=39 ttl=64 time=0.883 ms
+10.10.10.1 icmp_seq=40 timeout  ---- Failover reset
+84 bytes from 10.10.10.1 icmp_seq=41 ttl=64 time=1.092 ms
+84 bytes from 10.10.10.1 icmp_seq=42 ttl=64 time=1.257 ms
+84 bytes from 10.10.10.1 icmp_seq=43 ttl=64 time=1.399 ms
+84 bytes from 10.10.10.1 icmp_seq=44 ttl=64 time=1.327 ms
+84 bytes from 10.10.10.1 icmp_seq=45 ttl=64 time=0.932 ms
+84 bytes from 10.10.10.1 icmp_seq=46 ttl=64 time=1.122 ms
+
+DownStream-Host-PC:
+ping 20.20.20.1 -t 1000
+
+84 bytes from 20.20.20.1 icmp_seq=1 ttl=65 time=34.279 ms
+84 bytes from 20.20.20.1 icmp_seq=2 ttl=64 time=0.803 ms
+84 bytes from 20.20.20.1 icmp_seq=3 ttl=64 time=1.086 ms
+84 bytes from 20.20.20.1 icmp_seq=4 ttl=64 time=1.343 ms
+84 bytes from 20.20.20.1 icmp_seq=5 ttl=64 time=1.307 ms
+84 bytes from 20.20.20.1 icmp_seq=6 ttl=64 time=1.166 ms
+84 bytes from 20.20.20.1 icmp_seq=7 ttl=64 time=1.107 ms
+84 bytes from 20.20.20.1 icmp_seq=8 ttl=64 time=0.770 ms
+84 bytes from 20.20.20.1 icmp_seq=9 ttl=64 time=4.794 ms
+84 bytes from 20.20.20.1 icmp_seq=10 ttl=64 time=0.970 ms
+84 bytes from 20.20.20.1 icmp_seq=11 ttl=64 time=1.320 ms
+84 bytes from 20.20.20.1 icmp_seq=12 ttl=64 time=1.014 ms
+84 bytes from 20.20.20.1 icmp_seq=13 ttl=64 time=1.676 ms
+84 bytes from 20.20.20.1 icmp_seq=14 ttl=64 time=1.295 ms
+84 bytes from 20.20.20.1 icmp_seq=15 ttl=64 time=1.213 ms
+84 bytes from 20.20.20.1 icmp_seq=16 ttl=64 time=0.982 ms
+84 bytes from 20.20.20.1 icmp_seq=17 ttl=64 time=0.856 ms
+20.20.20.1 icmp_seq=18 timeout  ---- Manual failover
+84 bytes from 20.20.20.1 icmp_seq=19 ttl=64 time=1.730 ms
+84 bytes from 20.20.20.1 icmp_seq=20 ttl=64 time=0.859 ms
+84 bytes from 20.20.20.1 icmp_seq=21 ttl=64 time=0.994 ms
+84 bytes from 20.20.20.1 icmp_seq=22 ttl=64 time=0.960 ms
+84 bytes from 20.20.20.1 icmp_seq=23 ttl=64 time=0.934 ms
+84 bytes from 20.20.20.1 icmp_seq=24 ttl=64 time=1.152 ms
+84 bytes from 20.20.20.1 icmp_seq=25 ttl=64 time=0.819 ms
+84 bytes from 20.20.20.1 icmp_seq=26 ttl=64 time=1.694 ms
+84 bytes from 20.20.20.1 icmp_seq=27 ttl=64 time=0.918 ms
+84 bytes from 20.20.20.1 icmp_seq=28 ttl=64 time=1.082 ms
+20.20.20.1 icmp_seq=29 timeout  ---- Failover reset
+84 bytes from 20.20.20.1 icmp_seq=30 ttl=64 time=0.776 ms
+84 bytes from 20.20.20.1 icmp_seq=31 ttl=64 time=1.164 ms
+84 bytes from 20.20.20.1 icmp_seq=32 ttl=64 time=1.525 ms
+84 bytes from 20.20.20.1 icmp_seq=33 ttl=64 time=1.401 ms
+
+Final captured status after the sequence:
+
+Redundancy group: 0 , Failover count: 1
+node0  200      primary              no      no       None
+node1  100      secondary            no      no       None
+
+Redundancy group: 1 , Failover count: 7
+node0  200      primary              yes     no       None
+node1  100      secondary            yes     no       None
+
+Observed results:
+- Upstream stream: 46 probes, 44 replies, 2 timeouts (4.35% observed loss).
+- Downstream stream: 33 probes, 31 replies, 2 timeouts (6.06% observed loss).
+- One probe timed out during manual failover and one during reset on each stream.
+- Replies resumed after each timeout.
+- This is a one-second probe test, not a precise measurement of failover duration.

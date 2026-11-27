@@ -1,0 +1,99 @@
+# Juniper SRX Chassis Cluster LAB
+# Platform: vSRX
+# Junos: 23.2R2.21
+# Cluster ID: 1
+#
+# The cluster activation commands below are run separately on each node
+# from operational mode. They are not configuration-mode "set" commands.
+
+# ----------------------------------------------------------------------
+# 1. Enable chassis cluster
+# ----------------------------------------------------------------------
+
+# Run on Node 0:
+# set chassis cluster cluster-id 1 node 0 reboot
+
+# Run on Node 1:
+# set chassis cluster cluster-id 1 node 1 reboot
+
+# Root authentication was configured interactively on each node using:
+# set system root-authentication plain-text-password
+# Passwords are intentionally not included in this repository.
+
+# ----------------------------------------------------------------------
+# 2. Node-specific hostname groups
+# ----------------------------------------------------------------------
+
+set groups node0 system host-name vSRX-Node0
+set groups node1 system host-name vSRX-Node1
+
+# ----------------------------------------------------------------------
+# 3. Fabric interface membership
+#
+# PNETLab ge-0/0/1 (NIC 3) maps to:
+#   Node 0 Junos ge-0/0/0
+#   Node 1 Junos ge-7/0/0
+# ----------------------------------------------------------------------
+
+set interfaces fab0 fabric-options member-interfaces ge-0/0/0
+set interfaces fab1 fabric-options member-interfaces ge-7/0/0
+
+# ----------------------------------------------------------------------
+# 4. Cluster redundancy configuration
+# ----------------------------------------------------------------------
+
+set chassis cluster reth-count 2
+
+set chassis cluster redundancy-group 0 node 0 priority 200
+set chassis cluster redundancy-group 0 node 1 priority 100
+
+set chassis cluster redundancy-group 1 node 0 priority 200
+set chassis cluster redundancy-group 1 node 1 priority 100
+set chassis cluster redundancy-group 1 preempt
+
+# ----------------------------------------------------------------------
+# 5. Upstream RETH interface
+#
+# PNETLab ge-0/0/2 (NIC 4) maps to:
+#   Node 0 Junos ge-0/0/1
+#   Node 1 Junos ge-7/0/1
+# ----------------------------------------------------------------------
+
+set interfaces ge-0/0/1 gigether-options redundant-parent reth0
+set interfaces ge-7/0/1 gigether-options redundant-parent reth0
+
+set interfaces reth0 redundant-ether-options redundancy-group 1
+set interfaces reth0 unit 0 family inet address 10.10.10.1/24
+
+# ----------------------------------------------------------------------
+# 6. Downstream RETH interface
+#
+# PNETLab ge-0/0/3 (NIC 5) maps to:
+#   Node 0 Junos ge-0/0/2
+#   Node 1 Junos ge-7/0/2
+# ----------------------------------------------------------------------
+
+set interfaces ge-0/0/2 gigether-options redundant-parent reth1
+set interfaces ge-7/0/2 gigether-options redundant-parent reth1
+
+set interfaces reth1 redundant-ether-options redundancy-group 1
+set interfaces reth1 unit 0 family inet address 20.20.20.1/24
+
+# ----------------------------------------------------------------------
+# 7. Host-inbound ping
+# ----------------------------------------------------------------------
+
+# The original console capture contains truncated command lines for the
+# host-inbound system-services ping settings on reth0 and reth1.
+# The exact command hierarchy/zone was not recoverable, so it is not
+# reconstructed here. No guessed command is included.
+
+# ----------------------------------------------------------------------
+# 8. Commit
+# ----------------------------------------------------------------------
+
+# Commit was executed after the configuration stages.
+# Captured result:
+# node0: configuration check succeeds
+# node1: commit complete
+# node0: commit complete
