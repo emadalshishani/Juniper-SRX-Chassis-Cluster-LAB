@@ -25,7 +25,7 @@ The cluster uses `em0` for the control link, two fabric member interfaces, and t
 
 The topology image retains the PNETLab interface labels. **Those labels are not the same as the interface names displayed by Junos after cluster activation.** Refer to the mapping section below before applying any interface configuration.
 
-> The SVG preserves the submitted topology image in an SVG container. The faint graph-paper background was removed for legibility; devices, links, and PNETLab interface labels were retained.
+> The topology has been redrawn as native vector SVG artwork. Device positions, connections, and PNETLab interface labels follow the submitted topology; the graph-paper background was removed for legibility.
 
 ## Important: PNETLab vs. Junos Interface Mapping
 
